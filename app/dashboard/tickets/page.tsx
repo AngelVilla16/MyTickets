@@ -45,7 +45,7 @@ export default async function tickets() {
                 <Navbar page='Mis Tickets' rol={rol} />
             </header>
             <div className="ticketslayour">
-                <Sidebar className="sidebar" />
+                <Sidebar className="sidebar" rol={rol} />
                 <main className="cards-grid">
                     {cardsData.map((card: any) =>
                         <Card key={card.id_ticket}
