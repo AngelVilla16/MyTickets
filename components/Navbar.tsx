@@ -23,8 +23,7 @@ export default function Navbar({ page, rol }: NavbarProps) {
             day: 'numeric'
         }));
     }, []);
-    console.log({ page, rol });
-    console.log(page === "Dashboard de Soporte", rol === 'Admin');
+
     return (
         <header className="navbar-container">
             <nav className='navbar'>
@@ -34,7 +33,7 @@ export default function Navbar({ page, rol }: NavbarProps) {
                         <span className='title'>MyTickets</span>
                     </div>
                 </div>
-                
+
                 <div className="right">
                     <div className="page-info">
                         <h3 className="page-title">{page}</h3>

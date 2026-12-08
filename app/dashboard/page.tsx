@@ -42,7 +42,7 @@ export default async function Dashboard({ searchParams }: DashProps) {
             </header>
 
             <div className="dashboard-layout">
-                <Sidebar className="sidebar" />
+                <Sidebar className="sidebar" rol={rol} />
 
                 <main className="content-area">
                     <div className="table-header">
