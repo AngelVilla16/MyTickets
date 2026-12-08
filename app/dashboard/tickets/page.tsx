@@ -31,7 +31,13 @@ export default async function tickets() {
     const rol: string = user.role ?? '';
 
     const db = await getDb();
-    const docs = await db.collection('tickets').find({ id_usuario: idUser }).toArray();
+    // Mostrar tickets asignados al usuario o creados por él (los no asignados creados por él).
+    const docs = await db.collection('tickets').find({
+        $or: [
+            { id_usuario: idUser },
+            { creado_por: idUser },
+        ],
+    }).sort({ _id: -1 }).toArray();
 
     const cardsData = docs.map((d) => {
         const doc = d as unknown as Record<string, unknown>;
