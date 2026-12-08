@@ -5,14 +5,14 @@ import { jwtVerify } from 'jose';
 import { getDb } from '@/lib/mongo';
 import { revalidatePath } from 'next/cache';
 
-async function getSessionId(): Promise<number | null> {
+async function getSession() {
     const cookieStore = await cookies();
     const token = cookieStore.get('ticket_session')?.value;
     if (!token) return null;
     try {
         const secret = new TextEncoder().encode(process.env.JWT_SECRET);
         const { payload } = await jwtVerify(token, secret);
-        return (payload as { id?: number }).id ?? null;
+        return payload as { id?: number };
     } catch {
         return null;
     }
@@ -25,8 +25,8 @@ export async function CreateTicket(
     tipo: string,
     estado: string
 ) {
-    const idUsuario = await getSessionId();
-    if (!idUsuario) {
+    const session = await getSession();
+    if (!session?.id) {
         throw new Error('No hay sesión activa');
     }
 
@@ -36,7 +36,9 @@ export async function CreateTicket(
 
     const db = await getDb();
     await db.collection('tickets').insertOne({
-        id_usuario: idUsuario,
+        // Los tickets se crean sin asignar. La asignación se hace explícitamente.
+        id_usuario: null,
+        creado_por: session.id,
         titulo: titulo.trim(),
         asunto: descripcion.trim(),
         descripcion: detalle.trim(),

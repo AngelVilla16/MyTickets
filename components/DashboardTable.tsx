@@ -2,16 +2,7 @@ import { getDb } from '@/lib/mongo';
 import { query as pgQuery } from '@/lib/supabaseDb';
 import CopyButton from '@/components/ui/CopyButton';
 import '@/styles/tabledash.css';
-import { ObjectId } from 'mongodb';
 
-interface Ticket {
-    id_ticket: string;
-    fecha?: string;
-    titulo?: string;
-    asunto?: string;
-    tipo: 'Frontend' | 'Backend' | 'Bug' | 'Sugerencia';
-    estado: 'Activo' | 'Pendiente' | 'Cerrado';
-}
 
 interface TableDashProps {
     filtro?: string;
@@ -21,31 +12,38 @@ export default async function TableDash({ filtro }: TableDashProps) {
     const db = await getDb();
     const docs = await db.collection('tickets').find({}).sort({ _id: -1 }).toArray();
 
-    let tickets: any[] = docs.map((d: any) => ({
-        id_ticket: d._id.toString(),
-        fecha: d.fecha ? new Date(d.fecha).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '',
-        titulo: d.titulo,
-        asunto: d.asunto,
-        descripcion: d.descripcion,
-        tipo: d.tipo,
-        estado: d.estado,
-        id_usuario: d.id_usuario,
-        nombre: '',
-        apellido: '',
-    }));
+    let tickets = docs.map((d) => {
+        const doc = d as unknown as Record<string, unknown>;
+        return {
+            id_ticket: String(doc._id),
+            fecha: doc.fecha ? new Date(doc.fecha as string | Date).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '',
+            titulo: (doc.titulo as string) ?? '',
+            asunto: (doc.asunto as string) ?? '',
+            descripcion: (doc.descripcion as string) ?? '',
+            tipo: (doc.tipo as string) ?? '',
+            estado: (doc.estado as string) ?? '',
+            id_usuario: doc.id_usuario as number | string | null,
+            nombre: '',
+            apellido: '',
+        };
+    });
 
     if (filtro && filtro !== 'Todos' && filtro !== 'Asignados') {
         tickets = tickets.filter((t) => t.estado === filtro);
     }
 
     if (filtro === 'Asignados') {
-        const usuarios: any = await pgQuery('SELECT id_usuario, nombre, apellido FROM usuarios');
-        const userMap = new Map(usuarios.map((u: any) => [u.id_usuario, u]));
+        const usuarios = await pgQuery('SELECT id_usuario, nombre, apellido FROM usuarios') as Array<{ id_usuario: number | string; nombre: string; apellido: string }>;
+        const userMap = new Map(usuarios.map((u) => [Number(u.id_usuario), u]));
         tickets = tickets
-            .filter((t) => t.id_usuario != null)
+            .filter((t) => t.id_usuario !== null && t.id_usuario !== undefined)
             .map((t) => {
-                const u: any = userMap.get(t.id_usuario);
-                return { ...t, nombre: u?.nombre ?? 'Desconocido', apellido: u?.apellido ?? '' };
+                const u = userMap.get(Number(t.id_usuario));
+                return {
+                    ...t,
+                    nombre: u?.nombre ?? 'Desconocido',
+                    apellido: u?.apellido ?? '',
+                };
             });
     }
 
@@ -76,12 +74,12 @@ export default async function TableDash({ filtro }: TableDashProps) {
                 <tbody>
                 {tickets.length === 0 ? (
                     <tr>
-                        <td colSpan={5} style={{ textAlign: 'center', padding: '20px', color: '#8b949e' }}>
+                        <td colSpan={filtro === 'Asignados' ? 6 : 5} style={{ textAlign: 'center', padding: '20px', color: '#8b949e' }}>
                             No se encontraron tickets con este filtro.
                         </td>
                     </tr>
                 ) : (
-                    tickets.map((ticket: any) => (
+                    tickets.map((ticket) => (
                         <tr key={ticket.id_ticket}>
                             <td className="col-id">#{ticket.id_ticket}<CopyButton text={ticket.id_ticket} /></td>
                             <td className="col-date">{ticket.fecha}</td>
@@ -104,8 +102,8 @@ export default async function TableDash({ filtro }: TableDashProps) {
                             {filtro === 'Asignados' && (
                                 <td className='col-manage'>
                                     <div className='user-pill'>
-                                        <span className="user-avatar">{ticket.nombre?.slice(0, 2).toUpperCase()}</span>
-                                        <span>{ticket.nombre}</span>
+                                        <span className="user-avatar">{(ticket.nombre || '?').slice(0, 2).toUpperCase()}</span>
+                                        <span>{ticket.nombre} {ticket.apellido}</span>
                                     </div>
                                 </td>
                             )}

@@ -39,7 +39,7 @@ export default function Navbar({ page, rol }: NavbarProps) {
                         <h3 className="page-title">{page}</h3>
                         {fechaStr && <span className='date'>{fechaStr}</span>}
                     </div>
-                    {page === "Dashboard de Soporte" && rol==='Admin'  && (
+                    {page === "Dashboard de Soporte" && (
                         <div className="action">
                             <AsignarBtn />
                         </div>
