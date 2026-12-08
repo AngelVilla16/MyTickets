@@ -5,7 +5,7 @@ import { jwtVerify } from 'jose';
 export async function middleware(request: NextRequest) {
     const token = request.cookies.get('ticket_session')?.value;
     const { pathname } = request.nextUrl;
-    const secret = new TextEncoder().encode(process.env.JWT_SECRET || '');
+    const secret = new TextEncoder().encode(process.env.JWT_SECRET);
 
     // 1. Protección de rutas privadas (/dashboard y subrutas)
     if (pathname.startsWith('/dashboard')) {

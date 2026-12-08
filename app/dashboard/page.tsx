@@ -18,8 +18,7 @@ async function getSession() {
     if (!token) return null;
 
     try {
-        const secretKey = process.env.JWT_SECRET || 'dev_secret_key_change_in_prod';
-        const secret = new TextEncoder().encode(secretKey);
+        const secret = new TextEncoder().encode(process.env.JWT_SECRET);
         const { payload } = await jwtVerify(token, secret);
         return payload;
     } catch (error) {

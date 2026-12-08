@@ -194,3 +194,16 @@
         width: 100%;
     }
 }
+
+.btn-edit {
+    background: transparent;
+    border: 1px solid #3a86ff;
+    color: #DCEAF7;
+    border-radius: 6px;
+    padding: 6px 10px;
+    cursor: pointer;
+    font-size: 0.85rem;
+}
+.btn-edit:hover {
+    background: rgba(58, 134, 255, 0.15);
+}

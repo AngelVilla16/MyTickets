@@ -2,15 +2,14 @@ interface buttonProps{
     className?:string,
     textBtn?:string,
     onClick?:()=>void,
-    type?: "button" | "submit" | "reset"
+    type?: "button" | "submit" | "reset",
+    disabled?: boolean,
 }
 
-export default function Button({className, textBtn, onClick, type}: buttonProps){
+export default function Button({className, textBtn, onClick, type, disabled}: buttonProps){
     return(
-        <>
-            <button className={className} type={type} onClick={onClick}>
-                {textBtn}
-            </button>
-        </>
+        <button className={className} type={type} onClick={onClick} disabled={disabled}>
+            {textBtn}
+        </button>
     );
 }
