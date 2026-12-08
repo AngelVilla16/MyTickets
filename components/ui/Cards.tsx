@@ -1,5 +1,9 @@
+"use client";
+
+import { useState } from 'react';
 import DeleteButton from '@/components/ui/DeleteBtn';
 import TicketStatusUpdater from "@/components/ui/TicketStatusUpdater";
+import ModalEditTicket from '@/components/ui/ModalEditTicket';
 import '@/styles/card.css';
 
 interface CardProps {
@@ -10,24 +14,20 @@ interface CardProps {
     cardType?: string;
     cardStatus?: string;
     idTicket: string;
-
 }
 
-export default function Card({ 
-    tituloCard, 
-    fechaCard, 
-    subtituloCard, 
-    descripcion, 
-    cardType, 
+export default function Card({
+    tituloCard,
+    fechaCard,
+    subtituloCard,
+    descripcion,
+    cardType,
     cardStatus,
     idTicket,
-
 }: CardProps) {
-
-
-
+    const [editing, setEditing] = useState(false);
     const tipoClass = cardType ? cardType.toLowerCase().trim() : '';
-    
+
     const getEstadoClass = (status?: string) => {
         switch (status?.trim()) {
             case 'Activo': return 'status-activo';
@@ -39,7 +39,6 @@ export default function Card({
 
     return (
         <div className="card">
-        
             <div className="card-top-bar">
                 <div className="card-badges">
                     {cardType && (
@@ -57,28 +56,37 @@ export default function Card({
                 <span className="card-date">{fechaCard}</span>
             </div>
 
-            {/* Encabezado con títulos */}
             <div className="card-header">
                 <h1 className="card-title">{tituloCard}</h1>
                 {subtituloCard && <h2 className="card-subtitle">{subtituloCard}</h2>}
             </div>
 
-            {/* Cuerpo con la descripción */}
             <p className="card-desc">
                 {descripcion || 'Sin descripción proporcionada.'}
             </p>
 
-            {/* Acciones y selector en el pie de la tarjeta */}
             <div className="card-options">
                 <div className="action-group">
-                    <img src="/assets/delete.svg" alt="Eliminar ticket" className="icon-card" />
-                    <DeleteButton idTicket={idTicket}/>
+                    <button type="button" className="btn-edit" onClick={() => setEditing(true)}>Editar</button>
+                    <DeleteButton idTicket={idTicket} />
                 </div>
 
                 <div className="action-group">
                     <TicketStatusUpdater idTicket={idTicket} estadoInicial={cardStatus} />
                 </div>
             </div>
+
+            {editing && (
+                <ModalEditTicket
+                    idTicket={idTicket}
+                    initialTitulo={tituloCard ?? ''}
+                    initialAsunto={subtituloCard ?? ''}
+                    initialDescripcion={descripcion ?? ''}
+                    initialTipo={cardType ?? ''}
+                    initialEstado={cardStatus ?? 'Activo'}
+                    onClose={() => setEditing(false)}
+                />
+            )}
         </div>
     );
 }

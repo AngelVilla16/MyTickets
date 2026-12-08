@@ -79,3 +79,4 @@
         gap: 10px;
     }
 }
+.modal-error { color: #ff8b8b; font-size: 0.85rem; margin: 0; }

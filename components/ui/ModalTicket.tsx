@@ -1,13 +1,14 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 import Label from '@/components/ui/Label';
 import Input from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
 import Selector from '@/components/ui/Selector';
 import '@/styles/modalasignar.css';
 import '@/styles/modalticket.css';
-import {CreateTicket} from '@/app/actions/CrearTicket';
+import { CreateTicket } from '@/app/actions/CrearTicket';
 
 interface ModalTicketProps {
     onClose: () => void;
@@ -26,7 +27,29 @@ export default function ModalTicket({ onClose }: ModalTicketProps) {
     const [descripcion, setDescripcion] = useState<string>('');
     const [detalle, setDetalle] = useState<string>('');
     const [tipo, setTipo] = useState<string>('');
+    const [error, setError] = useState<string>('');
+    const [isPending, startTransition] = useTransition();
+    const router = useRouter();
     const estado = 'Activo';
+
+    const handleCreate = () => {
+        setError('');
+        if (!titulo.trim() || !tipo) {
+            setError('Título y tipo son obligatorios.');
+            return;
+        }
+
+        startTransition(async () => {
+            try {
+                await CreateTicket(titulo, descripcion, detalle, tipo, estado);
+                router.refresh();
+                onClose();
+            } catch (e) {
+                setError(e instanceof Error ? e.message : 'No se pudo crear el ticket');
+            }
+        });
+    };
+
     return (
         <div className="modal-container" onClick={onClose}>
             <div className="modal modal-ticket" onClick={(e) => e.stopPropagation()}>
@@ -66,11 +89,10 @@ export default function ModalTicket({ onClose }: ModalTicketProps) {
                         onChange={(e) => setTipo(e.target.value)}
                     />
 
+                    {error && <p className="modal-error">{error}</p>}
+
                     <div className="modal-options">
-                        <Button className="btnAsignar" textBtn="Crear ticket" onClick={()=> {
-                            CreateTicket(titulo, descripcion, detalle, tipo, estado),
-                                onClose()
-                        }} />
+                        <Button className="btnAsignar" textBtn={isPending ? 'Creando...' : 'Crear ticket'} onClick={handleCreate} disabled={isPending} />
                         <Button className="btnCancel" textBtn="Cancelar" onClick={onClose} />
                     </div>
                 </div>

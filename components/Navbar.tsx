@@ -44,7 +44,7 @@ export default function Navbar({ page, rol }: NavbarProps) {
                             <AsignarBtn />
                         </div>
                     )}
-                    {page=== 'Mis Tickets' && rol==='Admin' && (
+                    {page=== 'Mis Tickets' && (
                         <div className="action">
                             <Button textBtn="Agregar ticket" className='navBtn' onClick={() => setModalTicket(true)} />
                         </div>
