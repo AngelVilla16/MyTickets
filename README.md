@@ -1,6 +1,6 @@
 # MyTickets - Gestor de Tickets de Trabajo
 
-Aplicación web full-stack para la gestión eficiente de tickets de trabajo, desarrollada con **Next.js 15** (App Router), **React 19**, **TypeScript**, **MySQL** y **Tailwind CSS v4**.
+Aplicación web full-stack para la gestión eficiente de tickets de trabajo, desarrollada con **Next.js 16** (App Router), **React 19**, **TypeScript**, **PostgreSQL (Supabase)** y **Tailwind CSS v4**.
 
 ---
 
@@ -24,10 +24,10 @@ Aplicación web full-stack para la gestión eficiente de tickets de trabajo, des
 
 | Capa | Tecnología |
 |------|------------|
-| Framework | Next.js 15.3.1 (App Router, Turbopack) |
+| Framework | Next.js 16 (App Router) |
 | Runtime | React 19.2.8 |
 | Lenguaje | TypeScript 5 |
-| Base de datos | PostgreSQL (Supabase) para usuarios; MongoDB Atlas para tickets |
+| Base de datos | PostgreSQL (Supabase) para usuarios y tickets |
 | Autenticación | `jose` (JWT), `bcryptjs` |
 | Estilos | Tailwind CSS v4 (PostCSS) |
 | Linting | ESLint 9 + `eslint-config-next` |
@@ -95,7 +95,7 @@ MyTickets/
 
 - **Node.js** ≥ 20
 - **pnpm** ≥ 9 (recomendado) o npm/yarn
-- Cuenta en **Supabase** (PostgreSQL) y **MongoDB Atlas**
+- Proyecto en **Supabase** (PostgreSQL)
 
 ### 1. Clonar e instalar dependencias
 
@@ -110,12 +110,9 @@ pnpm install
 Crea un archivo `.env` en la raíz (basado en `.env.example` si existe):
 
 ```env
-# Postgres (Supabase) - usuarios
+# Postgres (Supabase) - usuarios y tickets
 DATABASE_URL=postgresql://postgres:<PASSWORD>@db.<ref>.supabase.co:5432/postgres
 JWT_SECRET=super_secreto_cambia_en_produccion
-
-# MongoDB Atlas - tickets
-MONGODB_URI=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/mytickets?retryWrites=true&w=majority
 
 # Supabase (cliente)
 NEXT_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co
@@ -129,32 +126,29 @@ NODE_ENV=development
 
 ### 3. Base de datos
 
-Ejecuta el siguiente SQL para crear las tablas necesarias:
+Ejecuta el siguiente SQL en Supabase (SQL Editor) para crear las tablas necesarias:
 
 ```sql
-CREATE DATABASE IF NOT EXISTS mytickets_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE mytickets_db;
-
-CREATE TABLE usuarios (
-    id_usuario INT AUTO_INCREMENT PRIMARY KEY,
+CREATE TABLE IF NOT EXISTS usuarios (
+    id_usuario BIGSERIAL PRIMARY KEY,
     nombre VARCHAR(100) NOT NULL,
     apellido VARCHAR(100) NOT NULL,
     correo VARCHAR(150) NOT NULL UNIQUE,
     contrasena VARCHAR(255) NOT NULL,
-    rol ENUM('Frontend','Backend','QA','FullStack') NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    rol VARCHAR(50) NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE TABLE tickets (
-    id_ticket INT AUTO_INCREMENT PRIMARY KEY,
-    id_usuario INT NOT NULL,
+CREATE TABLE IF NOT EXISTS tickets (
+    id_ticket BIGSERIAL PRIMARY KEY,
+    id_usuario BIGINT REFERENCES usuarios(id_usuario) ON DELETE SET NULL,
+    creado_por BIGINT REFERENCES usuarios(id_usuario) ON DELETE SET NULL,
     titulo VARCHAR(200) NOT NULL,
     asunto VARCHAR(200),
     descripcion TEXT,
-    fecha DATETIME DEFAULT CURRENT_TIMESTAMP,
-    tipo ENUM('Frontend','Backend','QA','FullStack') NOT NULL,
-    estado ENUM('Activo','Pendiente','Cerrado') DEFAULT 'Activo',
-    FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario) ON DELETE CASCADE
+    fecha TIMESTAMPTZ DEFAULT NOW(),
+    tipo VARCHAR(50) NOT NULL,
+    estado VARCHAR(50) NOT NULL DEFAULT 'Activo'
 );
 ```
 

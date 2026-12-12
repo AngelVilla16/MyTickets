@@ -1,5 +1,4 @@
-import { getDb } from '@/lib/mongo';
-import { query as pgQuery } from '@/lib/supabaseDb';
+import { query } from '@/lib/supabaseDb';
 import CopyButton from '@/components/ui/CopyButton';
 import '@/styles/tabledash.css';
 
@@ -8,44 +7,59 @@ interface TableDashProps {
     filtro?: string;
 }
 
+type TicketRow = {
+    id_ticket: number;
+    fecha: string | Date | null;
+    titulo: string | null;
+    asunto: string | null;
+    descripcion: string | null;
+    tipo: string | null;
+    estado: string | null;
+    id_usuario: number | null;
+    nombre?: string | null;
+    apellido?: string | null;
+};
+
 export default async function TableDash({ filtro }: TableDashProps) {
-    const db = await getDb();
-    const docs = await db.collection('tickets').find({}).sort({ _id: -1 }).toArray();
-
-    let tickets = docs.map((d) => {
-        const doc = d as unknown as Record<string, unknown>;
-        return {
-            id_ticket: String(doc._id),
-            fecha: doc.fecha ? new Date(doc.fecha as string | Date).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '',
-            titulo: (doc.titulo as string) ?? '',
-            asunto: (doc.asunto as string) ?? '',
-            descripcion: (doc.descripcion as string) ?? '',
-            tipo: (doc.tipo as string) ?? '',
-            estado: (doc.estado as string) ?? '',
-            id_usuario: doc.id_usuario as number | string | null,
-            nombre: '',
-            apellido: '',
-        };
-    });
-
-    if (filtro && filtro !== 'Todos' && filtro !== 'Asignados') {
-        tickets = tickets.filter((t) => t.estado === filtro);
-    }
+    let rows: TicketRow[] = [];
 
     if (filtro === 'Asignados') {
-        const usuarios = await pgQuery('SELECT id_usuario, nombre, apellido FROM usuarios') as Array<{ id_usuario: number | string; nombre: string; apellido: string }>;
-        const userMap = new Map(usuarios.map((u) => [Number(u.id_usuario), u]));
-        tickets = tickets
-            .filter((t) => t.id_usuario !== null && t.id_usuario !== undefined)
-            .map((t) => {
-                const u = userMap.get(Number(t.id_usuario));
-                return {
-                    ...t,
-                    nombre: u?.nombre ?? 'Desconocido',
-                    apellido: u?.apellido ?? '',
-                };
-            });
+        rows = await query(
+            `SELECT t.id_ticket, t.fecha, t.titulo, t.asunto, t.descripcion, t.tipo, t.estado, t.id_usuario,
+                    u.nombre, u.apellido
+             FROM tickets t
+             LEFT JOIN usuarios u ON u.id_usuario = t.id_usuario
+             WHERE t.id_usuario IS NOT NULL
+             ORDER BY t.fecha DESC, t.id_ticket DESC`
+        ) as TicketRow[];
+    } else if (filtro && filtro !== 'Todos') {
+        rows = await query(
+            `SELECT id_ticket, fecha, titulo, asunto, descripcion, tipo, estado, id_usuario
+             FROM tickets
+             WHERE estado = $1
+             ORDER BY fecha DESC, id_ticket DESC`,
+            [filtro]
+        ) as TicketRow[];
+    } else {
+        rows = await query(
+            `SELECT id_ticket, fecha, titulo, asunto, descripcion, tipo, estado, id_usuario
+             FROM tickets
+             ORDER BY fecha DESC, id_ticket DESC`
+        ) as TicketRow[];
     }
+
+    const tickets = rows.map((doc) => ({
+        id_ticket: String(doc.id_ticket),
+        fecha: doc.fecha ? new Date(doc.fecha).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '',
+        titulo: doc.titulo ?? '',
+        asunto: doc.asunto ?? '',
+        descripcion: doc.descripcion ?? '',
+        tipo: doc.tipo ?? '',
+        estado: doc.estado ?? '',
+        id_usuario: doc.id_usuario,
+        nombre: doc.nombre ?? 'Desconocido',
+        apellido: doc.apellido ?? '',
+    }));
 
     const getEstadoClass = (estado: string) => {
         switch (estado?.trim()) {

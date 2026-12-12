@@ -3,7 +3,6 @@ import bcrypt from 'bcryptjs';
 import { cookies } from 'next/headers';
 import { SignJWT } from 'jose';
 import { query } from '@/lib/supabaseDb';
-import { syncUserToMongo } from '@/lib/syncUser';
 
 export async function POST(request: Request) {
     try {
@@ -41,20 +40,6 @@ export async function POST(request: Request) {
             correo: usuario.correo,
             role: usuario.rol
         };
-
-        // Sincroniza el usuario a MongoDB al iniciar sesión (crea o actualiza).
-        // No bloquea el login si Mongo falla, pero deja registro en consola.
-        try {
-            await syncUserToMongo({
-                id_usuario: usuario.id_usuario,
-                nombre: usuario.nombre,
-                apellido: usuario.apellido,
-                correo: usuario.correo,
-                rol: usuario.rol,
-            });
-        } catch (syncError) {
-            console.error('Error sincronizando usuario a MongoDB:', syncError);
-        }
 
         const secret = new TextEncoder().encode(process.env.JWT_SECRET);
         const token = await new SignJWT(payload)

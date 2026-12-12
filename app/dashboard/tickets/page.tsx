@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import Navbar from '@/components/Navbar';
 import Sidebar from '@/components/Sidebar';
 import Card from '@/components/ui/Cards';
-import { getDb } from '@/lib/mongo';
+import { query } from '@/lib/supabaseDb';
 import '@/styles/ticketspage.css';
 
 async function getSession() {
@@ -22,6 +22,16 @@ async function getSession() {
     }
 }
 
+type TicketRow = {
+    id_ticket: number;
+    titulo: string | null;
+    asunto: string | null;
+    descripcion: string | null;
+    fecha: string | Date | null;
+    tipo: string | null;
+    estado: string | null;
+};
+
 export default async function tickets() {
     const user = await getSession() as { id?: number; role?: string } | null;
     if (!user?.id) {
@@ -30,27 +40,24 @@ export default async function tickets() {
     const idUser: number = user.id;
     const rol: string = user.role ?? '';
 
-    const db = await getDb();
     // Mostrar tickets asignados al usuario o creados por él (los no asignados creados por él).
-    const docs = await db.collection('tickets').find({
-        $or: [
-            { id_usuario: idUser },
-            { creado_por: idUser },
-        ],
-    }).sort({ _id: -1 }).toArray();
+    const docs = await query(
+        `SELECT id_ticket, titulo, asunto, descripcion, fecha, tipo, estado
+         FROM tickets
+         WHERE id_usuario = $1 OR creado_por = $1
+         ORDER BY fecha DESC, id_ticket DESC`,
+        [idUser]
+    ) as TicketRow[];
 
-    const cardsData = docs.map((d) => {
-        const doc = d as unknown as Record<string, unknown>;
-        return {
-            id_ticket: String(doc._id),
-            titulo: (doc.titulo as string) ?? '',
-            asunto: (doc.asunto as string) ?? '',
-            descripcion: (doc.descripcion as string) ?? '',
-            fecha: doc.fecha ? new Date(doc.fecha as string | Date).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '',
-            tipo: (doc.tipo as string) ?? '',
-            estado: (doc.estado as string) ?? '',
-        };
-    });
+    const cardsData = docs.map((doc) => ({
+        id_ticket: String(doc.id_ticket),
+        titulo: doc.titulo ?? '',
+        asunto: doc.asunto ?? '',
+        descripcion: doc.descripcion ?? '',
+        fecha: doc.fecha ? new Date(doc.fecha).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '',
+        tipo: doc.tipo ?? '',
+        estado: doc.estado ?? '',
+    }));
 
     return (
         <>

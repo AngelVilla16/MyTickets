@@ -2,8 +2,8 @@
 
 import { cookies } from 'next/headers';
 import { jwtVerify } from 'jose';
-import { getDb } from '@/lib/mongo';
 import { revalidatePath } from 'next/cache';
+import { query } from '@/lib/supabaseDb';
 
 async function getSession() {
     const cookieStore = await cookies();
@@ -34,18 +34,11 @@ export async function CreateTicket(
         throw new Error('Título, tipo y estado son obligatorios');
     }
 
-    const db = await getDb();
-    await db.collection('tickets').insertOne({
-        // Los tickets se crean sin asignar. La asignación se hace explícitamente.
-        id_usuario: null,
-        creado_por: session.id,
-        titulo: titulo.trim(),
-        asunto: descripcion.trim(),
-        descripcion: detalle.trim(),
-        tipo,
-        estado,
-        fecha: new Date(),
-    });
+    await query(
+        `INSERT INTO tickets (id_usuario, creado_por, titulo, asunto, descripcion, tipo, estado, fecha)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())`,
+        [null, session.id, titulo.trim(), descripcion.trim(), detalle.trim(), tipo, estado]
+    );
 
     revalidatePath('/dashboard/tickets');
     revalidatePath('/dashboard');

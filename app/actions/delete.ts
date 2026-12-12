@@ -1,18 +1,20 @@
 'use server';
 
-import { getDb } from '@/lib/mongo';
 import { revalidatePath } from 'next/cache';
-import { ObjectId } from 'mongodb';
+import { query } from '@/lib/supabaseDb';
 
 export async function deleteTicket(idTicket: string) {
-    if (!idTicket || !ObjectId.isValid(idTicket)) {
+    const id = Number(idTicket);
+    if (!idTicket || Number.isNaN(id) || id <= 0) {
         throw new Error('ID de ticket inválido');
     }
 
-    const db = await getDb();
-    const result = await db.collection('tickets').deleteOne({ _id: new ObjectId(idTicket) });
+    const rows = await query(
+        'DELETE FROM tickets WHERE id_ticket = $1 RETURNING id_ticket',
+        [id]
+    ) as Array<{ id_ticket: number }>;
 
-    if (result.deletedCount === 0) {
+    if (rows.length === 0) {
         throw new Error('El ticket no existe o ya fue eliminado');
     }
 
